@@ -23,12 +23,14 @@ jobs:
         working-directory: kernel-src
         run: |
           export ARCH=arm64
+          export CROSS_COMPILE=aarch64-linux-gnu-
           make LLVM=1 gki_defconfig
           make LLVM=1 modules_prepare
 
       - name: Build bgmi_stealth.ko against device CRCs
         run: |
           export ARCH=arm64
+          export CROSS_COMPILE=aarch64-linux-gnu-
           cp Module.symvers kernel-src/Module.symvers
           make LLVM=1 KDIR="$PWD/kernel-src" -C module/kernel modules
           ls -la module/kernel/bgmi_stealth.ko
