@@ -37,10 +37,16 @@
 
 static int enabled = 1;
 static int strength = 2;                    /* 1 = weak .. 3 = strong */
+static int aim_x = 900;                     /* compensation touch X (aim area) */
+static int aim_y = 1200;                    /* compensation touch Y (aim area) */
 module_param(enabled, int, 0644);
 module_param(strength, int, 0644);
+module_param(aim_x, int, 0644);
+module_param(aim_y, int, 0644);
 MODULE_PARM_DESC(enabled, "1 = active, 0 = passive");
 MODULE_PARM_DESC(strength, "compensation magnitude 1..3");
+MODULE_PARM_DESC(aim_x, "compensation touch X coordinate");
+MODULE_PARM_DESC(aim_y, "compensation touch Y coordinate");
 
 static struct input_dev *virt_dev;
 static struct input_handler stealth_handler;
@@ -61,12 +67,12 @@ static void fire_compensate(struct work_struct *work)
 
     /* touch down, drag downward, lift — a clean compensating swipe */
     input_event(virt_dev, EV_KEY, BTN_TOUCH, 1);
-    input_event(virt_dev, EV_ABS, ABS_MT_POSITION_X, 540);
-    input_event(virt_dev, EV_ABS, ABS_MT_POSITION_Y, 1200);
+    input_event(virt_dev, EV_ABS, ABS_MT_POSITION_X, aim_x);
+    input_event(virt_dev, EV_ABS, ABS_MT_POSITION_Y, aim_y);
     input_sync(virt_dev);
 
     for (i = 0; i < move; i += 8) {
-        input_event(virt_dev, EV_ABS, ABS_MT_POSITION_Y, 1200 + i);
+        input_event(virt_dev, EV_ABS, ABS_MT_POSITION_Y, aim_y + i);
         input_sync(virt_dev);
         usleep_range(600, 900);
     }
@@ -82,33 +88,22 @@ static void stealth_event(struct input_handle *handle, unsigned int type,
                           unsigned int code, int value)
 {
     unsigned long flags;
-    int is_fire;
 
     if (!enabled)
         return;
 
-    /* We only care about touchscreen absolute movement */
-    if (type != EV_ABS)
+    /*
+     * Fire tap detection: BTN_TOUCH is an EV_KEY event (not EV_ABS). A
+     * touch-down (value == 1) means a finger landed -> treat as a potential
+     * fire input and schedule one compensating downward swipe.
+     */
+    if (type != EV_KEY || code != BTN_TOUCH || value != 1)
         return;
 
-    /*
-     * Recoil signature: a sharp upward ABS_MT_POSITION_Y jump right after a
-     * fire input. Track the last fire via BTN_TOUCH rising edge on the
-     * primary touch + fast negative-Y delta. When detected, schedule one
-     * compensation swipe; the workqueue runs it through the input core.
-     */
     spin_lock_irqsave(&recoil_lock, flags);
 
-    if (code == BTN_TOUCH && value == 1) {
-        last_fire_jiffies = jiffies;
-        is_fire = 1;
-    } else if (code == ABS_MT_POSITION_Y) {
-        is_fire = time_before(jiffies, last_fire_jiffies + RECOIL_WINDOW_JIFFIES);
-    } else {
-        is_fire = 0;
-    }
-
-    if (is_fire && !firing) {
+    last_fire_jiffies = jiffies;
+    if (!firing) {
         firing = 1;
         schedule_work(&fire_work);
     }
