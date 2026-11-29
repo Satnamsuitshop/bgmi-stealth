@@ -28,20 +28,18 @@ jobs:
           echo "CONFIG_ANDROID_KABI_RESERVE=y" >> .config
           make LLVM=1 LLVM_IAS=1 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- \
             HOSTCC=gcc HOSTLD=gcc olddefconfig
-          grep -E "CONFIG_ANDROID_VENDOR_OEM_DATA|CONFIG_ANDROID_KABI_RESERVE|CONFIG_CFI_CLANG|CONFIG_LTO_CLANG|HAS_LTO_CLANG" .config
+          grep -E "CONFIG_CFI_CLANG|CONFIG_LTO_CLANG|HAS_LTO_CLANG" .config
 
       - name: Add module in-tree (for CFI/LTO)
         run: |
           cp module/kernel/bgmi_stealth.c kernel-src/drivers/input/bgmi_stealth.c
           echo "obj-m += bgmi_stealth.o" >> kernel-src/drivers/input/Makefile
 
-      - name: Build kernel (modules_prepare + vmlinux for CFI/LTO info)
+      - name: Prepare (modules_prepare for module.lds)
         working-directory: kernel-src
         run: |
           make LLVM=1 LLVM_IAS=1 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- \
             HOSTCC=gcc HOSTLD=gcc modules_prepare
-          make LLVM=1 LLVM_IAS=1 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- \
-            HOSTCC=gcc HOSTLD=gcc -j$(nproc) vmlinux
 
       - name: Build bgmi_stealth.ko in-tree (CFI/LTO + device CRCs)
         run: |
