@@ -54,6 +54,7 @@ static struct input_handle *active_handle;
 static struct work_struct fire_work;
 static DEFINE_SPINLOCK(recoil_lock);
 static unsigned long last_fire_jiffies;
+static unsigned long last_comp_jiffies;
 static int firing;
 static int tap_x;               /* X of the current touch, for aim-side detection */
 static int right_hold;          /* 1 while a finger is held on the aim (right) side */
@@ -112,7 +113,9 @@ static void stealth_event(struct input_handle *handle, unsigned int type,
              * anywhere else, and any hold/drag, never trigger compensation. */
             if (right_hold &&
                 time_before(jiffies, last_fire_jiffies + RECOIL_WINDOW_JIFFIES) &&
+                time_after_eq(jiffies, last_comp_jiffies + HZ / 4) &&
                 !firing) {
+                last_comp_jiffies = jiffies;
                 firing = 1;
                 schedule_work(&fire_work);
             }
