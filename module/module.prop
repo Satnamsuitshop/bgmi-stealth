@@ -1,0 +1,6 @@
+id=bgmi_stealth
+name=BGMI Stealth No-Recoil
+version=2.0
+versionCode=20
+author=KAKU DEV
+description=Kernel-space no-recoil, hidden from ACE/TP enumeration

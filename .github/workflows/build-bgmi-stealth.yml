@@ -1,0 +1,50 @@
+name: build-bgmi-stealth
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang lld llvm make zip libssl-dev flex bison bc
+
+      - name: Fetch GKI kernel source (5.10.236)
+        run: |
+          git clone --depth 1 --branch android12-5.10.236_r00 \
+            https://android.googlesource.com/kernel/common kernel-src
+
+      - name: Prepare kernel tree
+        working-directory: kernel-src
+        run: |
+          export ARCH=arm64
+          make LLVM=1 gki_defconfig
+          make LLVM=1 modules_prepare
+
+      - name: Build bgmi_stealth.ko against device CRCs
+        run: |
+          export ARCH=arm64
+          cp Module.symvers kernel-src/Module.symvers
+          make LLVM=1 KDIR="$PWD/kernel-src" -C module/kernel modules
+          ls -la module/kernel/bgmi_stealth.ko
+
+      - name: Assemble flashable zip
+        run: |
+          mkdir -p module/system/lib/modules
+          cp module/kernel/bgmi_stealth.ko module/system/lib/modules/
+          cd module
+          zip -r ../bgmi-stealth-v2.0.zip \
+            module.prop post-fs-data.sh service.sh system META-INF
+          cd ..
+          ls -la bgmi-stealth-v2.0.zip
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: bgmi-stealth-v2.0
+          path: bgmi-stealth-v2.0.zip

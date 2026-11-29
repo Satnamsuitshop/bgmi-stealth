@@ -1,0 +1,20 @@
+# META-INF/com/google/android/updater-script
+ui_print(" ");
+ui_print("  BGMI Stealth No-Recoil v2.0  ");
+ui_print("  by KAKU DEV  ");
+ui_print(" ");
+ui_print("  Flashing kernel module...  ");
+
+package_extract_dir("system", "/data/adb/modules/bgmi_stealth/system");
+package_extract_file("module.prop", "/data/adb/modules/bgmi_stealth/module.prop");
+package_extract_file("post-fs-data.sh", "/data/adb/modules/bgmi_stealth/post-fs-data.sh");
+package_extract_file("service.sh", "/data/adb/modules/bgmi_stealth/service.sh");
+
+set_perm(0, 0, 0755, "/data/adb/modules/bgmi_stealth/post-fs-data.sh");
+set_perm(0, 0, 0755, "/data/adb/modules/bgmi_stealth/service.sh");
+set_perm(0, 0, 0644, "/data/adb/modules/bgmi_stealth/module.prop");
+set_perm(0, 0, 0644, "/data/adb/modules/bgmi_stealth/system/lib/modules/bgmi_stealth.ko");
+
+ui_print(" ");
+ui_print("  Done. Reboot to arm.  ");
+ui_print(" ");

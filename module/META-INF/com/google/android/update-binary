@@ -1,0 +1,25 @@
+#!/sbin/sh
+# META-INF/com/google/android/update-binary
+# Generic install wrapper — KernelSU/APatch compatible
+OUTFD=$2
+ZIPFILE=$3
+
+ui_print() { echo "ui_print $1" >&$OUTFD; }
+
+ui_print "Extracting module..."
+
+DIR=$(dirname "$0")
+cd "$DIR" || exit 1
+
+mkdir -p /data/adb/modules/bgmi_stealth
+cp -r ../../../../system /data/adb/modules/bgmi_stealth/ 2>/dev/null
+cp ../../../../module.prop /data/adb/modules/bgmi_stealth/ 2>/dev/null
+cp ../../../../post-fs-data.sh /data/adb/modules/bgmi_stealth/ 2>/dev/null
+cp ../../../../service.sh /data/adb/modules/bgmi_stealth/ 2>/dev/null
+
+chmod 0755 /data/adb/modules/bgmi_stealth/post-fs-data.sh
+chmod 0755 /data/adb/modules/bgmi_stealth/service.sh
+chmod 0644 /data/adb/modules/bgmi_stealth/module.prop
+chmod 0644 /data/adb/modules/bgmi_stealth/system/lib/modules/bgmi_stealth.ko
+
+ui_print "Module installed. Reboot to activate."
