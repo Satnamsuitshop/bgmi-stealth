@@ -55,6 +55,8 @@ static struct work_struct fire_work;
 static DEFINE_SPINLOCK(recoil_lock);
 static unsigned long last_fire_jiffies;
 static int firing;
+static int tap_x;               /* X of the current touch, for aim-side detection */
+static int right_hold;          /* 1 while a finger is held on the aim (right) side */
 
 /* ---------- counter-injection: a virtual touch device ---------- */
 static void fire_compensate(struct work_struct *work)
@@ -95,21 +97,25 @@ static void stealth_event(struct input_handle *handle, unsigned int type,
     if (!enabled)
         return;
 
-    if (type != EV_KEY || code != BTN_TOUCH)
-        return;
-
     spin_lock_irqsave(&recoil_lock, flags);
 
-    if (value == 1) {
-        /* finger down — record start of a potential fire tap */
-        last_fire_jiffies = jiffies;
-    } else if (value == 0) {
-        /* quick tap (down + up within the window) == a fire tap.
-         * Holds / drags (normal aiming) do NOT trigger this. */
-        if (time_before(jiffies, last_fire_jiffies + RECOIL_WINDOW_JIFFIES) &&
-            !firing) {
-            firing = 1;
-            schedule_work(&fire_work);
+    if (type == EV_ABS && code == ABS_MT_POSITION_X) {
+        tap_x = value;
+        /* right half of the screen = aim/scope side */
+        right_hold = (value > (1080 / 2));
+    } else if (type == EV_KEY && code == BTN_TOUCH) {
+        if (value == 1) {
+            /* finger down — record start of a potential fire tap */
+            last_fire_jiffies = jiffies;
+        } else if (value == 0) {
+            /* Fire ONLY on a quick tap on the aim (right) side. Normal taps
+             * anywhere else, and any hold/drag, never trigger compensation. */
+            if (right_hold &&
+                time_before(jiffies, last_fire_jiffies + RECOIL_WINDOW_JIFFIES) &&
+                !firing) {
+                firing = 1;
+                schedule_work(&fire_work);
+            }
         }
     }
 
