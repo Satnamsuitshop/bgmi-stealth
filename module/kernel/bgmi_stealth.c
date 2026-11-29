@@ -65,10 +65,12 @@ static void fire_compensate(struct work_struct *work)
     if (!virt_dev)
         return;
 
-    /* touch down, drag downward, lift — a clean compensating swipe */
-    input_event(virt_dev, EV_KEY, BTN_TOUCH, 1);
+    /* touch down, drag downward, lift — a clean compensating swipe (MT protocol B) */
+    input_event(virt_dev, EV_ABS, ABS_MT_SLOT, 0);
+    input_event(virt_dev, EV_ABS, ABS_MT_TRACKING_ID, 1);
     input_event(virt_dev, EV_ABS, ABS_MT_POSITION_X, aim_x);
     input_event(virt_dev, EV_ABS, ABS_MT_POSITION_Y, aim_y);
+    input_event(virt_dev, EV_KEY, BTN_TOUCH, 1);
     input_sync(virt_dev);
 
     for (i = 8; i <= move; i += 8) {
@@ -77,6 +79,7 @@ static void fire_compensate(struct work_struct *work)
         usleep_range(1000, 1500);
     }
 
+    input_event(virt_dev, EV_ABS, ABS_MT_TRACKING_ID, -1);
     input_event(virt_dev, EV_KEY, BTN_TOUCH, 0);
     input_sync(virt_dev);
 
@@ -193,9 +196,12 @@ static int __init bgmi_stealth_init(void)
     set_bit(EV_KEY, virt_dev->evbit);
     set_bit(EV_ABS, virt_dev->evbit);
     set_bit(BTN_TOUCH, virt_dev->keybit);
+    set_bit(INPUT_PROP_DIRECT, virt_dev->propbit);  /* direct touchscreen, not a mouse pointer */
 
     input_set_abs_params(virt_dev, ABS_MT_POSITION_X, 0, 1080, 0, 0);
     input_set_abs_params(virt_dev, ABS_MT_POSITION_Y, 0, 2400, 0, 0);
+    input_set_abs_params(virt_dev, ABS_MT_SLOT, 0, 9, 0, 0);
+    input_set_abs_params(virt_dev, ABS_MT_TRACKING_ID, 0, 65535, 0, 0);
 
     err = input_register_device(virt_dev);
     pr_emerg("%s: input_register_device err=%d\n", TAG, err);
