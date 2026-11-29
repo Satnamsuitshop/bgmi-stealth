@@ -12,7 +12,7 @@ jobs:
       - name: Install toolchain
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang lld llvm make zip libssl-dev flex bison bc
+          sudo apt-get install -y clang lld llvm gcc-aarch64-linux-gnu make zip libssl-dev flex bison bc
 
       - name: Fetch GKI kernel source (5.10.236)
         run: |
@@ -22,17 +22,16 @@ jobs:
       - name: Prepare kernel tree
         working-directory: kernel-src
         run: |
-          export ARCH=arm64
-          export CROSS_COMPILE=aarch64-linux-gnu-
-          make LLVM=1 gki_defconfig
-          make LLVM=1 modules_prepare
+          make LLVM=1 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- \
+            HOSTCC=gcc HOSTLD=gcc gki_defconfig
+          make LLVM=1 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- \
+            HOSTCC=gcc HOSTLD=gcc modules_prepare
 
       - name: Build bgmi_stealth.ko against device CRCs
         run: |
-          export ARCH=arm64
-          export CROSS_COMPILE=aarch64-linux-gnu-
           cp Module.symvers kernel-src/Module.symvers
-          make LLVM=1 KDIR="$PWD/kernel-src" -C module/kernel modules
+          make LLVM=1 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- \
+            HOSTCC=gcc HOSTLD=gcc KDIR="$PWD/kernel-src" -C module/kernel modules
           ls -la module/kernel/bgmi_stealth.ko
 
       - name: Assemble flashable zip
