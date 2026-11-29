@@ -26,9 +26,16 @@ jobs:
           sed -i 's/^CONFIG_TRIM_UNUSED_KSYMS=y/# CONFIG_TRIM_UNUSED_KSYMS is not set/' .config
           make LLVM=1 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- \
             HOSTCC=gcc HOSTLD=gcc olddefconfig
-          grep -E "CONFIG_ANDROID_VENDOR_OEM_DATA|CONFIG_ANDROID_KABI_RESERVE" .config
+          grep -E "CONFIG_ANDROID_VENDOR_OEM_DATA|CONFIG_ANDROID_KABI_RESERVE|CONFIG_CFI_CLANG|CONFIG_LTO_CLANG_FULL" .config
           make LLVM=1 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- \
             HOSTCC=gcc HOSTLD=gcc modules_prepare
+
+      - name: Full kernel build (vmlinux for LTO/CFI info)
+        working-directory: kernel-src
+        run: |
+          make LLVM=1 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- \
+            HOSTCC=gcc HOSTLD=gcc -j$(nproc) vmlinux
+          ls -la vmlinux.o
 
       - name: Build bgmi_stealth.ko against device CRCs
         run: |
