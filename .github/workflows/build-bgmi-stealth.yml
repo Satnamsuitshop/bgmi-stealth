@@ -19,16 +19,16 @@ jobs:
           git clone --depth 1 --branch android12-5.10.236_r00 \
             https://android.googlesource.com/kernel/common kernel-src
 
-      - name: Configure (gki_defconfig + OEM data + KABI reserve)
+      - name: Configure (gki_defconfig + OEM data + KABI reserve, keep CFI)
         working-directory: kernel-src
         run: |
           make LLVM=1 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- \
             HOSTCC=gcc HOSTLD=gcc gki_defconfig
-          echo "CONFIG_ANDROID_VENDOR_OEM_DATA=y" >> .config
-          echo "CONFIG_ANDROID_KABI_RESERVE=y" >> .config
+          ./scripts/config --enable ANDROID_VENDOR_OEM_DATA \
+            --enable ANDROID_KABI_RESERVE --disable TRIM_UNUSED_KSYMS
           make LLVM=1 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- \
-            HOSTCC=gcc HOSTLD=gcc olddefconfig
-          grep -E "CONFIG_ANDROID_VENDOR_OEM_DATA|CONFIG_ANDROID_KABI_RESERVE|CONFIG_CFI_CLANG" .config
+            HOSTCC=gcc HOSTLD=gcc modules_prepare
+          grep -E "CONFIG_ANDROID_VENDOR_OEM_DATA|CONFIG_ANDROID_KABI_RESERVE|CONFIG_CFI_CLANG|CONFIG_LTO_CLANG_FULL" .config
 
       - name: Build kernel (vmlinux for CFI/LTO info)
         working-directory: kernel-src
