@@ -95,20 +95,22 @@ static void stealth_event(struct input_handle *handle, unsigned int type,
     if (!enabled)
         return;
 
-    /*
-     * Fire tap detection: BTN_TOUCH is an EV_KEY event (not EV_ABS). A
-     * touch-down (value == 1) means a finger landed -> treat as a potential
-     * fire input and schedule one compensating downward swipe.
-     */
-    if (type != EV_KEY || code != BTN_TOUCH || value != 1)
+    if (type != EV_KEY || code != BTN_TOUCH)
         return;
 
     spin_lock_irqsave(&recoil_lock, flags);
 
-    last_fire_jiffies = jiffies;
-    if (!firing) {
-        firing = 1;
-        schedule_work(&fire_work);
+    if (value == 1) {
+        /* finger down — record start of a potential fire tap */
+        last_fire_jiffies = jiffies;
+    } else if (value == 0) {
+        /* quick tap (down + up within the window) == a fire tap.
+         * Holds / drags (normal aiming) do NOT trigger this. */
+        if (time_before(jiffies, last_fire_jiffies + RECOIL_WINDOW_JIFFIES) &&
+            !firing) {
+            firing = 1;
+            schedule_work(&fire_work);
+        }
     }
 
     spin_unlock_irqrestore(&recoil_lock, flags);
