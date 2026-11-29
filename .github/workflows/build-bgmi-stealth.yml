@@ -23,6 +23,7 @@ jobs:
         working-directory: kernel-src
         run: |
           zcat ../config.gz > .config
+          sed -i 's/^CONFIG_TRIM_UNUSED_KSYMS=y/# CONFIG_TRIM_UNUSED_KSYMS is not set/' .config
           make LLVM=1 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- \
             HOSTCC=gcc HOSTLD=gcc olddefconfig
           grep -E "CONFIG_ANDROID_VENDOR_OEM_DATA|CONFIG_ANDROID_KABI_RESERVE" .config
