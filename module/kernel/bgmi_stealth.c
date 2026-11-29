@@ -33,7 +33,7 @@
 /* Recoil detection window, in jiffies (HZ = 250 on this kernel) */
 #define RECOIL_WINDOW_JIFFIES (HZ / 8)      /* 125 ms */
 #define RECOIL_DY_THRESHOLD   40            /* abs Y delta counts as recoil */
-#define COMPENSATE_DIV        3             /* counter-move magnitude divisor */
+#define COMPENSATE_DIV        20            /* px per strength level of counter-drag */
 
 static int enabled = 1;
 static int strength = 2;                    /* 1 = weak .. 3 = strong */
@@ -71,10 +71,10 @@ static void fire_compensate(struct work_struct *work)
     input_event(virt_dev, EV_ABS, ABS_MT_POSITION_Y, aim_y);
     input_sync(virt_dev);
 
-    for (i = 0; i < move; i += 8) {
+    for (i = 8; i <= move; i += 8) {
         input_event(virt_dev, EV_ABS, ABS_MT_POSITION_Y, aim_y + i);
         input_sync(virt_dev);
-        usleep_range(600, 900);
+        usleep_range(1000, 1500);
     }
 
     input_event(virt_dev, EV_KEY, BTN_TOUCH, 0);
