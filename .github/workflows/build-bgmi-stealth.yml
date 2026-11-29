@@ -30,9 +30,11 @@ jobs:
             HOSTCC=gcc HOSTLD=gcc modules_prepare
           grep -E "CONFIG_ANDROID_VENDOR_OEM_DATA|CONFIG_ANDROID_KABI_RESERVE|CONFIG_CFI_CLANG|CONFIG_LTO_CLANG_FULL" .config
 
-      - name: Build kernel (vmlinux for CFI/LTO info)
+      - name: Build kernel (modules_prepare + vmlinux for CFI/LTO info)
         working-directory: kernel-src
         run: |
+          make LLVM=1 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- \
+            HOSTCC=gcc HOSTLD=gcc modules_prepare
           make LLVM=1 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- \
             HOSTCC=gcc HOSTLD=gcc -j$(nproc) vmlinux
 
