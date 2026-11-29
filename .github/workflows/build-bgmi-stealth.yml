@@ -19,16 +19,16 @@ jobs:
           git clone --depth 1 --branch android12-5.10.236_r00 \
             https://android.googlesource.com/kernel/common kernel-src
 
-      - name: Configure (gki_defconfig + OEM data + KABI reserve)
+      - name: Configure (gki_defconfig + OEM data + KABI reserve + CFI/LTO)
         working-directory: kernel-src
         run: |
-          make LLVM=1 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- \
+          make LLVM=1 LLVM_IAS=1 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- \
             HOSTCC=gcc HOSTLD=gcc gki_defconfig
           echo "CONFIG_ANDROID_VENDOR_OEM_DATA=y" >> .config
           echo "CONFIG_ANDROID_KABI_RESERVE=y" >> .config
-          make LLVM=1 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- \
+          make LLVM=1 LLVM_IAS=1 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- \
             HOSTCC=gcc HOSTLD=gcc olddefconfig
-          grep -E "CONFIG_ANDROID_VENDOR_OEM_DATA|CONFIG_ANDROID_KABI_RESERVE|CONFIG_CFI_CLANG|CONFIG_LTO_CLANG" .config
+          grep -E "CONFIG_ANDROID_VENDOR_OEM_DATA|CONFIG_ANDROID_KABI_RESERVE|CONFIG_CFI_CLANG|CONFIG_LTO_CLANG|HAS_LTO_CLANG" .config
 
       - name: Add module in-tree (for CFI/LTO)
         run: |
@@ -38,15 +38,15 @@ jobs:
       - name: Build kernel (modules_prepare + vmlinux for CFI/LTO info)
         working-directory: kernel-src
         run: |
-          make LLVM=1 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- \
+          make LLVM=1 LLVM_IAS=1 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- \
             HOSTCC=gcc HOSTLD=gcc modules_prepare
-          make LLVM=1 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- \
+          make LLVM=1 LLVM_IAS=1 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- \
             HOSTCC=gcc HOSTLD=gcc -j$(nproc) vmlinux
 
       - name: Build bgmi_stealth.ko in-tree (CFI/LTO + device CRCs)
         run: |
           cp Module.symvers kernel-src/Module.symvers
-          make LLVM=1 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- \
+          make LLVM=1 LLVM_IAS=1 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- \
             HOSTCC=gcc HOSTLD=gcc -C kernel-src drivers/input/bgmi_stealth.ko
           ls -la kernel-src/drivers/input/bgmi_stealth.ko
           echo "CFI symbols:" && llvm-nm kernel-src/drivers/input/bgmi_stealth.ko | grep -c "__cfi" || true
